@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDI – Settings / Notifications</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f5; display: flex; height: 100vh; overflow: hidden; font-size: 13px; color: #1a1a2e; }
+
+    /* ── NAVIGATION BAR ── */
+    .nav-bar { position: fixed; top: 0; left: 0; right: 0; background: #1e293b; color: white; padding: 10px 20px; display: flex; align-items: center; gap: 16px; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .nav-bar a { color: #94a3b8; text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 6px; transition: all 0.15s; }
+    .nav-bar a:hover { background: #334155; color: #e2e8f0; }
+    .nav-bar a.active { background: #2563eb; color: white; font-weight: 500; }
+    .nav-divider { color: #475569; }
+
+    /* Adjust body to account for fixed nav */
+    body { padding-top: 44px; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: 210px; min-width: 210px; background: #162033; display: flex; flex-direction: column; height: calc(100vh - 44px); }
+    .sidebar-logo { padding: 14px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #243050; }
+    .sidebar-logo .logo-box { width: 28px; height: 28px; background: #2563eb; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 13px; }
+    .sidebar-logo .account-info { display: flex; flex-direction: column; }
+    .sidebar-logo .app-name { color: #e2e8f0; font-size: 12px; font-weight: 600; }
+    .sidebar-logo .account-name { color: #94a3b8; font-size: 11px; }
+    .sidebar-nav { flex: 1; padding: 8px 0; overflow-y: auto; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; color: #94a3b8; cursor: pointer; font-size: 12.5px; transition: background 0.15s; }
+    .nav-item:hover { background: #1e2d45; color: #e2e8f0; }
+    .nav-item.active { background: #1e3a5f; color: #ffffff; }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .sidebar-bottom { padding: 8px 0 12px; border-top: 1px solid #243050; }
+    .avatar-item { display: flex; align-items: center; gap: 9px; padding: 8px 16px; color: #94a3b8; font-size: 12px; }
+    .avatar { width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 11px; flex-shrink: 0; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: white; }
+    .breadcrumb { padding: 10px 28px; font-size: 12px; color: #64748b; border-bottom: 1px solid #e8edf2; background: #fafbfc; display: flex; align-items: center; gap: 6px; }
+    .breadcrumb span { color: #94a3b8; }
+    .breadcrumb a { color: #64748b; text-decoration: none; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; border-bottom: 1px solid #e2e8f0; padding: 0 28px; background: white; }
+    .tab { padding: 12px 16px; font-size: 13px; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+    .tab:hover { color: #1e3a5f; }
+    .tab.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 500; }
+
+    /* ── CONTENT ── */
+    .content { flex: 1; overflow-y: auto; padding: 28px 36px; }
+
+    /* ── SECTIONS ── */
+    .section { margin-bottom: 36px; }
+    .section + .section { padding-top: 32px; border-top: 1px solid #e8edf2; }
+    .section-title { font-size: 14px; font-weight: 600; color: #0f172a; }
+    .section-subtitle { font-size: 12px; color: #64748b; margin-top: 3px; }
+    .section-subtitle a { color: #2563eb; text-decoration: none; }
+
+    /* ── TABLE ── */
+    .notif-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12.5px; }
+    .notif-table th { text-align: left; padding: 8px 12px; color: #64748b; font-weight: 500; font-size: 12px; border-bottom: 1px solid #e2e8f0; }
+    .notif-table td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; vertical-align: middle; }
+    .notif-table tr:last-child td { border-bottom: none; }
+    .notif-table tr:hover td { background: #f8fafc; }
+    .chip { display: inline-block; padding: 2px 9px; border-radius: 12px; background: #f1f5f9; border: 1px solid #e2e8f0; font-size: 11.5px; color: #475569; }
+    .actions-btn { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+
+    /* ── BUTTONS ── */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; border: none; transition: background 0.15s; white-space: nowrap; }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary { background: white; color: #374151; border: 1px solid #d1d5db; }
+    .btn-secondary:hover { background: #f9fafb; }
+    .btn-sm { padding: 0 12px; font-size: 12px; }
+    .btn-danger { background: #dc2626; color: white; border: none; }
+    .btn-danger:hover { background: #b91c1c; }
+
+    /* ── TOGGLE ── */
+    .toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .toggle { position: relative; width: 38px; height: 21px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: #d1d5db; border-radius: 21px; cursor: pointer; transition: background 0.2s; }
+    .toggle-slider:before { content: ""; position: absolute; height: 15px; width: 15px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .toggle input:checked + .toggle-slider { background: #2563eb; }
+    .toggle input:checked + .toggle-slider:before { transform: translateX(17px); }
+    .toggle-label { font-size: 13px; color: #374151; }
+    .toggle-status { font-size: 12px; color: #94a3b8; }
+    .toggle-status.on { color: #15803d; }
+
+    /* ── FORM ── */
+    .webhook-form { max-width: 680px; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 12px; font-weight: 500; color: #374151; margin-bottom: 5px; }
+    .form-hint { font-size: 11px; color: #94a3b8; margin-top: 4px; line-height: 1.5; }
+    .form-hint a { color: #2563eb; text-decoration: none; }
+
+    /* URL input group */
+    .input-group { display: flex; align-items: stretch; }
+    .input-group .form-input { border-radius: 6px 0 0 6px; flex: 1; }
+    .form-input { width: 100%; padding: 7px 11px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; color: #111827; background: white; outline: none; transition: border-color 0.15s, background 0.15s; height: 34px; }
+    .form-input:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.1); }
+    .form-input::placeholder { color: #9ca3af; }
+    .form-input:disabled { background: #f9fafb; color: #9ca3af; cursor: not-allowed; border-color: #e5e7eb; }
+    .form-input.token { font-family: monospace; font-size: 12px; letter-spacing: 0.03em; }
+
+    /* Test result */
+    .test-result { display: none; align-items: center; gap: 6px; font-size: 11.5px; margin-top: 6px; padding: 5px 10px; border-radius: 6px; }
+    .test-result.success { display: inline-flex; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .test-result.error   { display: inline-flex; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* Two-column row */
+    .form-row-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+
+    /* Multiselect */
+    .multiselect { position: relative; }
+    .multiselect-trigger { width: 100%; padding: 0 11px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; background: white; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: #374151; height: 34px; transition: border-color 0.15s, background 0.15s; }
+    .multiselect-trigger:hover:not(.disabled) { border-color: #94a3b8; }
+    .multiselect-trigger.disabled { background: #f9fafb; cursor: not-allowed; border-color: #e5e7eb; }
+    .multiselect-tags { display: flex; flex-wrap: wrap; gap: 3px; flex: 1; overflow: hidden; align-items: center; }
+    .env-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; font-size: 11px; color: #1d4ed8; white-space: nowrap; }
+    .env-tag button { background: none; border: none; cursor: pointer; color: #93c5fd; padding: 0; font-size: 13px; line-height: 1; }
+    .env-placeholder { color: #9ca3af; font-size: 12.5px; }
+    .select-chevron { color: #9ca3af; font-size: 10px; flex-shrink: 0; margin-left: 4px; }
+    .dropdown { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: white; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); z-index: 100; overflow: hidden; display: none; }
+    .dropdown.open { display: block; }
+    .dropdown-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; font-size: 12.5px; color: #374151; }
+    .dropdown-item:hover { background: #f8fafc; }
+    .dropdown-item input[type="checkbox"] { accent-color: #2563eb; width: 14px; height: 14px; cursor: pointer; }
+
+    /* Configured URL preview */
+    .configured-preview { font-size: 12px; color: #64748b; font-family: monospace; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px; padding: 3px 9px; }
+
+    /* Drawer */
+    .drawer-backdrop { display: none; position: fixed; inset: 0; z-index: 200; }
+    .drawer-backdrop.open { display: block; }
+    .drawer { position: fixed; top: 0; right: -520px; width: 500px; height: 100vh; background: white; box-shadow: -4px 0 24px rgba(0,0,0,0.13); display: flex; flex-direction: column; z-index: 201; transition: right 0.22s ease; }
+    .drawer.open { right: 0; }
+    .drawer-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 20px 14px; border-bottom: 1px solid #e2e8f0; }
+    .drawer-title { font-size: 15px; font-weight: 600; color: #0f172a; }
+    .drawer-close { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 0 4px; border-radius: 4px; line-height: 1; margin-top: -2px; }
+    .drawer-close:hover { color: #374151; }
+    .drawer-body { padding: 20px; overflow-y: auto; flex: 1; }
+    .drawer-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+
+<!-- NAVIGATION BAR -->
+<div class="nav-bar">
+  <a href="version_history_webhook.html">Version History View</a>
+  <span class="nav-divider">|</span>
+  <a href="webhook_design.html" class="active">Webhook Settings</a>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">b</div>
+    <div class="account-info">
+      <span class="app-name">Data Integration</span>
+      <span class="account-name">Rivery</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activities
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>Rivers
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></svg>Kits
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Connections
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Blueprints
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>Variables
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Environments
+    </div>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>Settings
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>What's New
+    </div>
+    <div class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help
+    </div>
+    <div class="avatar-item">
+      <div class="avatar">GR</div>
+      Guy Raz
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="breadcrumb">
+    <a href="#">Settings</a>
+    <span>›</span>
+    <span>Account</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab">Account Settings</div>
+    <div class="tab">General</div>
+    <div class="tab active">Notifications</div>
+    <div class="tab">Security</div>
+  </div>
+
+  <div class="content">
+
+    <!-- Consumption Notifications -->
+    <div class="section">
+      <div class="section-title">Consumption Notifications</div>
+      <div class="section-subtitle">Get notifications when your account usage exceeds defined thresholds. <a href="#">Learn More</a></div>
+      <div style="margin-top: 14px;">
+        <button class="btn btn-primary btn-sm">+ Add Notification</button>
+      </div>
+      <table class="notif-table">
+        <thead>
+          <tr>
+            <th>Timeframe</th><th>Threshold type</th><th>Thresh...</th>
+            <th>Recipients</th><th>Last Modified</th><th>Modified By</th>
+            <th>Last Triggered</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Daily</td><td>Absolute</td><td>1342 BDU</td>
+            <td><span class="chip">ww@ww.ss</span></td>
+            <td>04-Feb-26, 16:57</td><td>Inara Singat</td><td></td>
+            <td><button class="actions-btn">⋮</button></td>
+          </tr>
+          <tr>
+            <td>Daily</td><td>Absolute</td><td>12 BDU</td>
+            <td><span class="chip">e2e-invite-user@test.e2e...</span></td>
+            <td>08-Feb-26, 15:40</td><td>Inara Singat</td><td>16-Mar-26, 13:16</td>
+            <td><button class="actions-btn">⋮</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Suspended Rivers Notifications -->
+    <div class="section">
+      <div class="section-title">Suspended Rivers Notifications</div>
+      <div class="section-subtitle">Get notified when Rivers are automatically suspended due to repeated failures.</div>
+      <div style="margin-top: 14px;">
+        <button class="btn btn-primary btn-sm">Edit Recipients</button>
+      </div>
+    </div>
+
+    <!-- ★ NEW: Version Webhook Notifications -->
+    <div class="section">
+      <div class="section-title">Version Webhook Notifications</div>
+      <div class="section-subtitle">Trigger an external endpoint whenever a <a href="https://help.boomi.com/docs/Atomsphere/Data_Integration/GettingStarted/versions-version-history" target="_blank">Data Flow version</a> is saved. Use this to kick off CI/CD pipelines automatically. <a href="#">Learn More</a></div>
+
+      <div style="margin-top: 14px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <!-- Enable/disable toggle -->
+        <label class="toggle" id="toggleWrapper" title="Enable or disable webhook notifications">
+          <input type="checkbox" id="webhookEnabled" onchange="handleEnableToggle(this)" aria-label="Enable webhook notifications" />
+          <span class="toggle-slider"></span>
+        </label>
+        <span id="enabledLabel" style="font-size:13px; color:#94a3b8;">Disabled</span>
+
+        <!-- Edit Webhook button (always visible) -->
+        <button class="btn btn-primary btn-sm" id="editWebhookBtn" onclick="openModal()">Edit Webhook</button>
+
+        <!-- Configured URL preview (only when enabled) -->
+        <span id="configuredPreviewWrapper" style="display:none; align-items:center; gap:5px;">
+          <span style="font-size:11.5px; color:#94a3b8; font-weight:500;">Endpoint:</span>
+          <span class="configured-preview" id="configuredPreview"></span>
+        </span>
+      </div>
+
+      <!-- Inline warning when user tries to enable without a configured endpoint -->
+      <div id="toggleWarning" role="alert" style="display:none; margin-top:8px; font-size:12px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 11px; max-width:480px;">
+        No endpoint configured. Click <strong>Edit Webhook</strong> to set a valid HTTPS endpoint before enabling.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── DRAWER ── -->
+<div class="drawer-backdrop" id="drawerBackdrop">
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <span class="drawer-title">Edit Webhook</span>
+      <button class="drawer-close" onclick="requestClose()">✕</button>
+    </div>
+    <div class="drawer-body">
+
+      <!-- Endpoint URL + Test -->
+      <div class="form-group">
+        <label class="form-label">Endpoint URL <span style="color:#ef4444">*</span></label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="text" class="form-input" id="urlInput" placeholder="https://your-ci-system.com/hooks/data-flow-version" oninput="markDirty(); validateUrlLive()" onblur="validateUrl()" />
+          <button class="btn btn-primary" id="testBtn" onclick="sendTest()" style="flex-shrink:0; opacity:0.5;" disabled>Test</button>
+        </div>
+        <div class="form-hint">The system will POST to this URL on every Data Flow version save. Must be HTTPS.</div>
+        <div id="urlError" style="display:none; font-size:11px; color:#ef4444; margin-top:4px;">Must be a valid HTTPS URL (e.g. https://your-endpoint.com/hook)</div>
+
+        <!-- Payload editor (shown when Test is clicked) -->
+        <div id="payloadEditor" style="display:none; margin-top:10px; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden;">
+          <div style="background:#f8fafc; padding:8px 12px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:12px; font-weight:500; color:#374151;">Test Payload</span>
+            <span style="font-size:11px; color:#64748b;">Edit values before sending</span>
+          </div>
+          <div style="padding:12px;">
+            <textarea id="payloadTextarea" spellcheck="false" wrap="off" style="width:100%; height:168px; font-family:monospace; font-size:11.5px; line-height:1.6; border:1px solid #d1d5db; border-radius:6px; padding:10px; resize:vertical; color:#1e293b; background:#fff; outline:none; overflow:auto; white-space:pre;"></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <div class="test-result" id="testResult">
+                <span class="status-dot"></span>
+                <span id="testResultText"></span>
+              </div>
+              <div style="display:flex; gap:8px; flex-shrink:0;">
+                <button class="btn btn-secondary btn-sm" onclick="closePayloadEditor()">Cancel</button>
+                <button class="btn btn-primary btn-sm" id="sendTestBtn" onclick="confirmSendTest()">Send Test</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Authorization Token (single column, full width) -->
+      <div class="form-group">
+        <label class="form-label">Authorization Token</label>
+        <div style="position:relative;">
+          <input type="password" class="form-input token" id="tokenInput" placeholder="Leave empty to skip" oninput="markDirty()" style="padding-right:38px;" />
+          <button onclick="toggleTokenVisibility()" id="eyeBtn" title="Show/hide token" aria-label="Show or hide token" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:#94a3b8; padding:0; display:flex; align-items:center;">
+            <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="form-hint">
+          A Bearer token used to authenticate requests to your endpoint. Sent as an <code style="background:#f1f5f9; padding:1px 4px; border-radius:3px; font-size:10.5px;">Authorization: Bearer &lt;token&gt;</code> header with every request. Stored encrypted and never shown after saving.
+        </div>
+        <div class="form-hint" style="margin-top:4px;">
+          How to generate: <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens" target="_blank">GitHub Actions</a> &middot; <a href="https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html" target="_blank">GitLab CI</a> &middot; <a href="https://www.jenkins.io/doc/book/using/using-credentials/" target="_blank">Jenkins</a>
+        </div>
+      </div>
+
+      <!-- Trigger for environments (single column, full width) -->
+      <div class="form-group">
+        <label class="form-label">Active for Environments</label>
+        <div class="multiselect">
+          <div class="multiselect-trigger" id="envTrigger" onclick="toggleDropdown()">
+            <div class="multiselect-tags" id="selectedTags">
+              <span class="env-placeholder">All environments</span>
+            </div>
+            <span class="select-chevron">▾</span>
+          </div>
+          <div class="dropdown" id="envDropdown">
+            <div class="dropdown-item" onclick="toggleEnv('Production')"><input type="checkbox" id="env-Production" /> Production</div>
+            <div class="dropdown-item" onclick="toggleEnv('Staging')"><input type="checkbox" id="env-Staging" /> Staging</div>
+            <div class="dropdown-item" onclick="toggleEnv('Development')"><input type="checkbox" id="env-Development" /> Development</div>
+          </div>
+        </div>
+        <div class="form-hint">Select which environments trigger this webhook. Leave empty to fire for all environments.</div>
+      </div>
+
+      <!-- Payload Structure reference -->
+      <div class="form-group" style="margin-bottom:0;">
+        <div onclick="togglePayloadRef()" style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; user-select:none;">
+          <span style="font-size:12px; font-weight:500; color:#374151;">Payload Structure</span>
+          <span id="payloadRefChevron" style="font-size:10px; color:#94a3b8; transition:transform 0.15s;">▾</span>
+        </div>
+        <div id="payloadRef" style="display:none; margin-top:8px; border:1px solid #e2e8f0; border-radius:6px; overflow:hidden;">
+          <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+            <thead>
+              <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                <th style="text-align:left; padding:7px 12px; color:#64748b; font-weight:500; width:38%;">Field</th>
+                <th style="text-align:left; padding:7px 12px; color:#64748b; font-weight:500; width:20%;">Type</th>
+                <th style="text-align:left; padding:7px 12px; color:#64748b; font-weight:500;">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">event_id</td><td style="padding:6px 12px; color:#64748b;">string</td><td style="padding:6px 12px; color:#334155;">Unique identifier for this event. Use for idempotency on the receiver side.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">event_type</td><td style="padding:6px 12px; color:#64748b;">string (enum)</td><td style="padding:6px 12px; color:#334155;"><code style="background:#f1f5f9; padding:1px 4px; border-radius:3px; font-size:10.5px;">version_created</code> for live events · <code style="background:#f1f5f9; padding:1px 4px; border-radius:3px; font-size:10.5px;">version_created_test</code> for test calls</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">insert_date</td><td style="padding:6px 12px; color:#64748b;">string (ISO 8601)</td><td style="padding:6px 12px; color:#334155;">Timestamp of when the version event occurred.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">account_id</td><td style="padding:6px 12px; color:#64748b;">string (UUID)</td><td style="padding:6px 12px; color:#334155;">Your Boomi account identifier.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">environment_id</td><td style="padding:6px 12px; color:#64748b;">string (UUID)</td><td style="padding:6px 12px; color:#334155;">The environment where the Data Flow version was saved.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">river_id</td><td style="padding:6px 12px; color:#64748b;">string (UUID)</td><td style="padding:6px 12px; color:#334155;">Unique identifier of the Data Flow.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">created_by</td><td style="padding:6px 12px; color:#64748b;">string (UUID)</td><td style="padding:6px 12px; color:#334155;">User ID of the person who saved the version.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">user_info.user_name</td><td style="padding:6px 12px; color:#64748b;">string</td><td style="padding:6px 12px; color:#334155;">Display name of the version author.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">user_info.user_email</td><td style="padding:6px 12px; color:#64748b;">string</td><td style="padding:6px 12px; color:#334155;">Email address of the version author.</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">event_data.version_id</td><td style="padding:6px 12px; color:#64748b;">string (UUID)</td><td style="padding:6px 12px; color:#334155;">ID of the newly created version.</td></tr>
+              <tr><td style="padding:6px 12px; font-family:monospace; color:#1e293b;">event_data.previous_version</td><td style="padding:6px 12px; color:#64748b;">string / null</td><td style="padding:6px 12px; color:#334155;">Previous version ID. <code style="background:#f1f5f9; padding:1px 4px; border-radius:3px; font-size:10.5px;">null</code> if this is the first version of the Data Flow.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Normal footer -->
+    <div class="drawer-footer" id="footerNormal">
+      <button class="btn btn-secondary btn-sm" onclick="requestClose()">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="saveBtn" onclick="saveModal()">Save</button>
+    </div>
+
+    <!-- Confirm-discard footer (shown when Cancel clicked with unsaved changes) -->
+    <div class="drawer-footer" id="footerConfirm" style="display:none; flex-direction:column; align-items:flex-end; gap:8px;">
+      <span style="font-size:12px; color:#374151;">You have unsaved changes. Discard them?</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="resumeEditing()">Keep editing</button>
+        <button class="btn btn-danger btn-sm" onclick="forceClose()">Discard</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let selectedEnvs  = [];
+  let savedConfig   = { url: '', token: '', envs: [] };
+  let sessionBuffer = { url: '', token: '', envs: [] }; // preserved on disable so re-save restores values
+  let isDirty       = false;
+  let isEnabled     = false;
+
+  /* ── Enable/disable toggle on main page ── */
+  function handleEnableToggle(checkbox) {
+    if (checkbox.checked) {
+      // User toggling ON: only allowed if session buffer has a valid endpoint
+      if (!sessionBuffer.url) {
+        checkbox.checked = false; // revert
+        showToggleWarning();
+        return;
+      }
+      hideToggleWarning();
+      savedConfig = { url: sessionBuffer.url, token: sessionBuffer.token, envs: [...sessionBuffer.envs] };
+      isEnabled   = true;
+    } else {
+      // User toggling OFF: preserve current config in session buffer, clear active config
+      hideToggleWarning();
+      sessionBuffer = { url: savedConfig.url, token: savedConfig.token, envs: [...savedConfig.envs] };
+      isEnabled   = false;
+      savedConfig = { url: '', token: '', envs: [] };
+    }
+    updateMainPageState();
+  }
+
+  function showToggleWarning() {
+    const w = document.getElementById('toggleWarning');
+    if (!w) return;
+    w.style.display = 'block';
+    clearTimeout(w._hideTimer);
+    w._hideTimer = setTimeout(() => { w.style.display = 'none'; }, 4000);
+  }
+
+  function hideToggleWarning() {
+    const w = document.getElementById('toggleWarning');
+    if (w) { w.style.display = 'none'; clearTimeout(w._hideTimer); }
+  }
+
+  function updateMainPageState() {
+    const toggle = document.getElementById('webhookEnabled');
+    const label  = document.getElementById('enabledLabel');
+    const previewWrapper = document.getElementById('configuredPreviewWrapper');
+    const preview        = document.getElementById('configuredPreview');
+    toggle.checked = isEnabled;
+    label.textContent = isEnabled ? 'Enabled' : 'Disabled';
+    label.style.color = isEnabled ? '#15803d' : '#94a3b8';
+    if (isEnabled && savedConfig.url) {
+      previewWrapper.style.display = 'inline-flex';
+      preview.textContent = savedConfig.url.length > 48 ? savedConfig.url.slice(0, 48) + '…' : savedConfig.url;
+    } else {
+      previewWrapper.style.display = 'none';
+    }
+  }
+
+  /* ── Drawer open/close ── */
+  function openModal() {
+    hideToggleWarning();
+    document.getElementById('urlInput').value   = savedConfig.url;
+    document.getElementById('tokenInput').value = savedConfig.token;
+    // Reset token field to masked
+    document.getElementById('tokenInput').type = 'password';
+    document.getElementById('eyeIcon').innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    selectedEnvs = [...savedConfig.envs];
+    syncCheckboxes();
+    renderTags();
+    validateUrl();
+    document.getElementById('testResult').className = 'test-result';
+    isDirty = false;
+    showNormalFooter();
+    document.getElementById('drawerBackdrop').classList.add('open');
+    setTimeout(() => document.getElementById('drawer').classList.add('open'), 10);
+  }
+
+  function forceClose() {
+    isDirty = false;
+    document.getElementById('drawer').classList.remove('open');
+    setTimeout(() => document.getElementById('drawerBackdrop').classList.remove('open'), 230);
+    document.getElementById('envDropdown').classList.remove('open');
+    document.getElementById('payloadEditor').style.display = 'none';
+    showNormalFooter();
+  }
+
+  function requestClose() {
+    if (isDirty) {
+      showConfirmFooter();
+    } else {
+      forceClose();
+    }
+  }
+
+  function showNormalFooter() {
+    document.getElementById('footerNormal').style.display  = 'flex';
+    document.getElementById('footerConfirm').style.display = 'none';
+  }
+
+  function showConfirmFooter() {
+    document.getElementById('footerNormal').style.display  = 'none';
+    document.getElementById('footerConfirm').style.display = 'flex';
+  }
+
+  function resumeEditing() {
+    showNormalFooter();
+  }
+
+  function markDirty() {
+    isDirty = true;
+    showNormalFooter(); // reset confirm footer if visible
+  }
+
+  /* ── Environment multi-select ── */
+  function toggleDropdown() {
+    document.getElementById('envDropdown').classList.toggle('open');
+  }
+
+  document.addEventListener('click', function(e) {
+    const dropdown = document.getElementById('envDropdown');
+    const trigger  = document.getElementById('envTrigger');
+    if (dropdown && trigger && !dropdown.contains(e.target) && !trigger.contains(e.target)) {
+      dropdown.classList.remove('open');
+    }
+  });
+
+  function toggleEnv(name) {
+    isDirty = true;
+    const idx      = selectedEnvs.indexOf(name);
+    const checkbox = document.getElementById('env-' + name);
+    if (idx === -1) {
+      selectedEnvs.push(name);
+      if (checkbox) checkbox.checked = true;
+    } else {
+      selectedEnvs.splice(idx, 1);
+      if (checkbox) checkbox.checked = false;
+    }
+    renderTags();
+  }
+
+  function syncCheckboxes() {
+    ['Production','Staging','Development'].forEach(name => {
+      const cb = document.getElementById('env-' + name);
+      if (cb) cb.checked = selectedEnvs.includes(name);
+    });
+  }
+
+  function renderTags() {
+    const container = document.getElementById('selectedTags');
+    if (!container) return;
+    if (selectedEnvs.length === 0) {
+      container.innerHTML = '<span class="env-placeholder">All environments</span>';
+    } else {
+      container.innerHTML = selectedEnvs.map(e =>
+        `<span class="env-tag">${e}<button onclick="event.stopPropagation(); toggleEnv('${e}')">×</button></span>`
+      ).join('');
+    }
+  }
+
+  /* ── Token show/hide ── */
+  function toggleTokenVisibility() {
+    const input = document.getElementById('tokenInput');
+    const icon  = document.getElementById('eyeIcon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    } else {
+      input.type = 'password';
+      icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+  }
+
+  /* ── URL validation ── */
+  function isValidHttpsUrl(value) {
+    try { return new URL(value).protocol === 'https:'; }
+    catch { return false; }
+  }
+
+  // Live validation (on input): show green when valid, clear state otherwise — no red until blur
+  function validateUrlLive() {
+    const urlInput = document.getElementById('urlInput');
+    const saveBtn  = document.getElementById('saveBtn');
+    const testBtn  = document.getElementById('testBtn');
+    const val      = urlInput.value.trim();
+    document.getElementById('testResult').className = 'test-result';
+    if (isValidHttpsUrl(val)) {
+      urlInput.style.borderColor = '#22c55e';
+      document.getElementById('urlError').style.display = 'none';
+      saveBtn.disabled = false;  saveBtn.style.opacity = '1';
+      testBtn.disabled = false;  testBtn.style.opacity = '1';
+    } else {
+      urlInput.style.borderColor = '';
+      document.getElementById('urlError').style.display = 'none';
+      saveBtn.disabled = true;  saveBtn.style.opacity = '0.5';
+      testBtn.disabled = true;  testBtn.style.opacity = '0.5';
+    }
+  }
+
+  // Full validation (on blur / save): show red + error message when invalid
+  function validateUrl() {
+    const urlInput = document.getElementById('urlInput');
+    const error    = document.getElementById('urlError');
+    const saveBtn  = document.getElementById('saveBtn');
+    const testBtn  = document.getElementById('testBtn');
+    const val      = urlInput.value.trim();
+    document.getElementById('testResult').className = 'test-result';
+    if (!val) {
+      urlInput.style.borderColor = '';
+      error.style.display = 'none';
+      saveBtn.disabled = true;  saveBtn.style.opacity = '0.5';
+      testBtn.disabled = true;  testBtn.style.opacity = '0.5';
+      return false;
+    }
+    if (!isValidHttpsUrl(val)) {
+      urlInput.style.borderColor = '#ef4444';
+      error.style.display = 'block';
+      saveBtn.disabled = true;  saveBtn.style.opacity = '0.5';
+      testBtn.disabled = true;  testBtn.style.opacity = '0.5';
+      return false;
+    }
+    urlInput.style.borderColor = '#22c55e';
+    error.style.display = 'none';
+    saveBtn.disabled = false;  saveBtn.style.opacity = '1';
+    testBtn.disabled = false;  testBtn.style.opacity = '1';
+    return true;
+  }
+
+  /* ── Test webhook ── */
+  function sendTest() {
+    if (!validateUrl()) return;
+    // Static test payload (VC-07) — fixed values, always identical per the PRD
+    const cleanPayload =
+`{
+  "event_id":       "00000000-test-0000-0000-000000000001",
+  "event_type":     "version_created_test",
+  "insert_date":    "2024-01-01T00:00:00.000Z",
+  "account_id":     "00000000-0000-0000-0000-000000000000",
+  "environment_id": "00000000-0000-0000-0000-000000000000",
+  "river_id":       "00000000-0000-0000-0000-000000000000",
+  "created_by":     "00000000-0000-0000-0000-000000000000",
+  "user_info": {
+    "user_name":  "Test User",
+    "user_email": "webhook-test@boomi.com"
+  },
+  "event_data": {
+    "version_id":       "00000000-0000-0000-0000-000000000000",
+    "previous_version": null
+  }
+}`;
+    document.getElementById('payloadTextarea').value = cleanPayload;
+    document.getElementById('testResult').className = 'test-result';
+    document.getElementById('payloadEditor').style.display = 'block';
+  }
+
+  function togglePayloadRef() {
+    const ref     = document.getElementById('payloadRef');
+    const chevron = document.getElementById('payloadRefChevron');
+    const open    = ref.style.display === 'none';
+    ref.style.display     = open ? 'block' : 'none';
+    chevron.style.transform = open ? 'rotate(180deg)' : '';
+  }
+
+  function closePayloadEditor() {
+    document.getElementById('payloadEditor').style.display = 'none';
+    document.getElementById('testResult').className = 'test-result';
+  }
+
+  function confirmSendTest() {
+    const sendBtn = document.getElementById('sendTestBtn');
+    const result  = document.getElementById('testResult');
+    const text    = document.getElementById('testResultText');
+    try { JSON.parse(document.getElementById('payloadTextarea').value); }
+    catch(e) {
+      result.className = 'test-result error';
+      text.textContent = 'Invalid JSON — fix the payload before sending.';
+      return;
+    }
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending…';
+    result.className = 'test-result';
+    setTimeout(() => {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send Test';
+      result.className = 'test-result success';
+      text.textContent = '200 OK — test payload delivered successfully';
+    }, 1100);
+  }
+
+  /* ── Save ── */
+  function saveModal() {
+    if (!validateUrl()) return;
+    const url   = document.getElementById('urlInput').value.trim();
+    const token = document.getElementById('tokenInput').value;
+    savedConfig   = { url, token, envs: [...selectedEnvs] };
+    sessionBuffer = { url, token, envs: [...selectedEnvs] }; // keep buffer in sync with latest save
+    isEnabled = true;
+    isDirty   = false;
+    updateMainPageState();
+    forceClose();
+  }
+
+  // Initialise on page load: Save button disabled, toggle locked (off state)
+  window.addEventListener('load', () => {
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.style.opacity = '0.5';
+    // updateMainPageState already handles toggle lock, but call it to be safe
+    updateMainPageState();
+  });
+</script>
+</body>
+</html>

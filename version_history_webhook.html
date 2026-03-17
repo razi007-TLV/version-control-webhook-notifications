@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDI – River / Version History</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f5; display: flex; height: 100vh; overflow: hidden; font-size: 13px; color: #1a1a2e; }
+
+    /* ── NAVIGATION BAR ── */
+    .nav-bar { position: fixed; top: 0; left: 0; right: 0; background: #1e293b; color: white; padding: 10px 20px; display: flex; align-items: center; gap: 16px; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .nav-bar a { color: #94a3b8; text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 6px; transition: all 0.15s; }
+    .nav-bar a:hover { background: #334155; color: #e2e8f0; }
+    .nav-bar a.active { background: #2563eb; color: white; font-weight: 500; }
+    .nav-divider { color: #475569; }
+
+    /* Adjust body to account for fixed nav */
+    body { padding-top: 44px; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: 210px; min-width: 210px; background: #162033; display: flex; flex-direction: column; height: calc(100vh - 44px); }
+    .sidebar-logo { padding: 14px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #243050; }
+    .sidebar-logo .logo-box { width: 28px; height: 28px; background: #2563eb; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 13px; }
+    .sidebar-logo .app-name { color: #e2e8f0; font-size: 12px; font-weight: 600; }
+    .sidebar-logo .account-name { color: #94a3b8; font-size: 11px; }
+    .sidebar-nav { flex: 1; padding: 8px 0; overflow-y: auto; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; color: #94a3b8; cursor: pointer; font-size: 12.5px; transition: background 0.15s; }
+    .nav-item:hover { background: #1e2d45; color: #e2e8f0; }
+    .nav-item.active { background: #1e3a5f; color: #ffffff; }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .sidebar-bottom { padding: 8px 0 12px; border-top: 1px solid #243050; }
+    .avatar-item { display: flex; align-items: center; gap: 9px; padding: 8px 16px; color: #94a3b8; font-size: 12px; }
+    .avatar { width: 26px; height: 26px; border-radius: 50%; background: #2563eb; color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 11px; flex-shrink: 0; }
+
+    /* ── MAIN AREA ── */
+    .main { flex: 1; display: flex; overflow: hidden; }
+
+    /* ── RIVER PAGE ── */
+    .river-page { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: white; }
+    .river-topbar { padding: 10px 20px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b; }
+    .river-topbar a { color: #64748b; text-decoration: none; }
+    .river-topbar a:hover { color: #2563eb; }
+    .river-topbar span { color: #cbd5e1; }
+
+    .river-header { padding: 14px 24px 0; border-bottom: 1px solid #e2e8f0; }
+    .river-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .river-icon-pair { display: flex; align-items: center; gap: 4px; }
+    .river-icon { width: 36px; height: 36px; border-radius: 8px; background: #f1f5f9; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #64748b; }
+    .river-arrow { color: #cbd5e1; font-size: 14px; }
+    .river-name { font-size: 16px; font-weight: 600; color: #0f172a; }
+    .river-env { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #64748b; padding: 3px 10px; border: 1px solid #e2e8f0; border-radius: 12px; background: white; }
+    .river-env-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .river-tabs { display: flex; gap: 0; }
+    .river-tab { padding: 10px 16px; font-size: 13px; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .river-tab:hover { color: #1e3a5f; }
+    .river-tab.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 500; }
+
+    .river-content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+    .river-section-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 12px; }
+    .run-stats { display: flex; gap: 28px; margin-bottom: 16px; }
+    .stat { text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 600; color: #0f172a; }
+    .stat-label { font-size: 11px; color: #64748b; margin-top: 2px; }
+    .stat-sub { font-size: 12px; margin-top: 1px; display: flex; align-items: center; gap: 4px; }
+    .dot-success { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display:inline-block; }
+    .dot-fail { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display:inline-block; }
+    .chart-placeholder { height: 100px; background: linear-gradient(to bottom right, #e0f2fe, #f0fdf4); border-radius: 6px; opacity: 0.5; }
+
+    /* ── VERSION HISTORY PANEL ── */
+    .vh-panel { width: 340px; min-width: 340px; background: white; border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; height: calc(100vh - 44px); overflow: hidden; }
+    .vh-header { padding: 14px 16px 12px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+    .vh-title-row { display: flex; align-items: center; gap: 8px; }
+    .vh-title { font-size: 15px; font-weight: 600; color: #0f172a; }
+    .vh-count { background: #f1f5f9; color: #374151; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; }
+    .vh-badge { background: #2563eb; color: white; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; }
+    .vh-close { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 0 2px; }
+
+    .vh-toolbar { padding: 10px 16px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+    .vh-toggle-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #374151; }
+    .mini-toggle { position: relative; width: 32px; height: 18px; flex-shrink: 0; }
+    .mini-toggle input { opacity: 0; width: 0; height: 0; }
+    .mini-slider { position: absolute; inset: 0; background: #d1d5db; border-radius: 18px; cursor: pointer; transition: background 0.2s; }
+    .mini-slider:before { content: ""; position: absolute; height: 12px; width: 12px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
+    .mini-toggle input:checked + .mini-slider { background: #2563eb; }
+    .mini-toggle input:checked + .mini-slider:before { transform: translateX(14px); }
+    .vh-more { background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 0 4px; }
+
+    /* ── WEBHOOK NOT CONFIGURED BANNER ── */
+    .vh-webhook-notice { margin: 10px 16px; padding: 8px 11px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; display: flex; align-items: flex-start; gap: 8px; font-size: 11.5px; color: #475569; line-height: 1.5; }
+    .vh-webhook-notice svg { flex-shrink: 0; margin-top: 1px; color: #94a3b8; }
+    .vh-webhook-notice a { color: #2563eb; text-decoration: none; font-weight: 500; }
+    .vh-webhook-notice a:hover { text-decoration: underline; }
+
+    /* ── VERSION LIST ── */
+    .vh-list { flex: 1; overflow-y: auto; }
+    .vh-group-label { padding: 8px 16px 4px; font-size: 11.5px; font-weight: 600; color: #374151; background: white; position: sticky; top: 0; z-index: 1; }
+    .vh-entry { padding: 10px 16px; cursor: pointer; border-bottom: 1px solid #f8fafc; display: flex; flex-direction: column; gap: 3px; position: relative; transition: background 0.1s; }
+    .vh-entry:hover { background: #f8fafc; }
+    .vh-entry.selected { background: #eff6ff; }
+    .vh-entry-top { display: flex; align-items: center; justify-content: space-between; }
+    .vh-timestamp { font-size: 13px; color: #374151; font-weight: 400; }
+    .vh-entry.selected .vh-timestamp { color: #2563eb; font-weight: 500; }
+    .vh-entry-actions { display: flex; align-items: center; gap: 6px; }
+    .vh-latest { font-size: 11px; color: #64748b; }
+    .vh-author { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #64748b; }
+    .author-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .bookmark-btn { background: none; border: none; cursor: pointer; color: #d1d5db; padding: 0; display: flex; align-items: center; }
+    .bookmark-btn.bookmarked { color: #2563eb; }
+    .bookmark-btn svg { width: 16px; height: 16px; }
+
+    /* ── WEBHOOK STATUS ICONS ── */
+    .wh-status { display: inline-flex; align-items: center; gap: 3px; }
+    .wh-status svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .wh-status.delivered svg { color: #15803d; }
+    .wh-status.failed svg { color: #dc2626; }
+    .wh-code { font-size: 10px; font-weight: 600; color: #dc2626; font-family: monospace; }
+
+    /* Tooltip */
+    .wh-status { position: relative; cursor: default; }
+    .wh-tooltip { display: none; position: absolute; bottom: calc(100% + 5px); right: 0; background: #1e293b; color: white; font-size: 11px; padding: 5px 9px; border-radius: 5px; white-space: nowrap; z-index: 10; pointer-events: none; line-height: 1.4; }
+    .wh-tooltip::after { content: ""; position: absolute; top: 100%; right: 8px; border: 4px solid transparent; border-top-color: #1e293b; }
+    .wh-status:hover .wh-tooltip { display: block; }
+
+    /* ── RIGHT ICON TOOLBAR ── */
+    .right-toolbar { width: 40px; background: white; border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; }
+    .toolbar-icon { width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #94a3b8; transition: background 0.15s; }
+    .toolbar-icon:hover { background: #f1f5f9; color: #374151; }
+    .toolbar-icon.active { background: #eff6ff; color: #2563eb; }
+    .toolbar-icon svg { width: 16px; height: 16px; }
+
+    /* ── STATE SWITCHER (demo control) ── */
+    .demo-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 10px; font-size: 12px; z-index: 999; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+    .demo-bar span { color: #94a3b8; }
+    .demo-btn { padding: 4px 12px; border-radius: 12px; border: none; cursor: pointer; font-size: 11.5px; font-weight: 500; background: #334155; color: #e2e8f0; transition: background 0.15s; }
+    .demo-btn.active { background: #2563eb; color: white; }
+  </style>
+</head>
+<body>
+
+<!-- NAVIGATION BAR -->
+<div class="nav-bar">
+  <a href="version_history_webhook.html" class="active">Version History View</a>
+  <span class="nav-divider">|</span>
+  <a href="webhook_design.html">Webhook Settings</a>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-box">b</div>
+    <div>
+      <div class="app-name">Data Integration</div>
+      <div class="account-name">Rivery</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activities</div>
+    <div class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>Rivers</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/></svg>Kits</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Connections</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Blueprints</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>Variables</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Environments</div>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>Settings</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>What's New</div>
+    <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</div>
+    <div class="avatar-item"><div class="avatar">GR</div>Guy Raz</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- RIVER PAGE -->
+  <div class="river-page">
+    <div class="river-topbar">
+      <a href="#">&#8962;</a>
+      <span>›</span>
+      <a href="#">Rivers</a>
+      <span>›</span>
+      <a href="#">Rivers List</a>
+      <span>›</span>
+      <span style="color:#374151;">Sales Pipeline</span>
+    </div>
+    <div class="river-header">
+      <div class="river-title-row">
+        <div class="river-icon-pair">
+          <div class="river-icon">SF</div>
+          <span class="river-arrow">→</span>
+          <div class="river-icon">❄</div>
+        </div>
+        <span class="river-name">Sales Pipeline</span>
+        <div class="river-env"><span class="river-env-dot"></span> Global</div>
+      </div>
+      <div class="river-tabs">
+        <div class="river-tab active">Summary</div>
+        <div class="river-tab">Source</div>
+        <div class="river-tab">Target</div>
+        <div class="river-tab">Schema</div>
+        <div class="river-tab">Schedule</div>
+      </div>
+    </div>
+    <div class="river-content">
+      <div class="river-section-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Activity <span style="font-size:11.5px; color:#94a3b8; font-weight:400;">(Last 7 days)</span>
+      </div>
+      <div class="run-stats">
+        <div class="stat">
+          <div class="stat-num">8</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" style="color:#15803d;">5</div>
+          <div class="stat-sub"><span class="dot-success"></span> <span style="color:#64748b;">63% Succeeded</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" style="color:#dc2626;">3</div>
+          <div class="stat-sub"><span class="dot-fail"></span> <span style="color:#64748b;">38% Failed</span></div>
+        </div>
+      </div>
+      <div class="chart-placeholder"></div>
+    </div>
+  </div>
+
+  <!-- VERSION HISTORY PANEL -->
+  <div class="vh-panel">
+    <div class="vh-header">
+      <div class="vh-title-row">
+        <span class="vh-title">Version History</span>
+        <span class="vh-count">11</span>
+        <span class="vh-badge">2</span>
+      </div>
+      <button class="vh-close">✕</button>
+    </div>
+
+    <div class="vh-toolbar">
+      <label class="vh-toggle-row">
+        <label class="mini-toggle"><input type="checkbox" /><span class="mini-slider"></span></label>
+        Only show bookmarked versions
+      </label>
+      <button class="vh-more">···</button>
+    </div>
+
+    <!-- Webhook not-configured notice (shown in "no webhook" state) -->
+    <div class="vh-webhook-notice" id="webhookNotice">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Webhook notifications are not configured for this environment. <a href="webhook_design.html">Set up in Account Settings → Notifications</a></span>
+    </div>
+
+    <div class="vh-list">
+
+      <!-- Group: About 2 Hours Ago -->
+      <div class="vh-group-label">About 2 Hours Ago</div>
+
+      <div class="vh-entry selected">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 17, 12:39 PM</span>
+          <div class="vh-entry-actions">
+            <!-- webhook status: delivered -->
+            <span class="wh-status delivered" id="ws-1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span class="wh-tooltip">Webhook delivered · 200 OK<br><span style="color:#94a3b8;">Mar 17, 12:39 PM</span></span>
+            </span>
+            <button class="bookmark-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-latest">Latest Version</div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <!-- Group: About 3 Hours Ago -->
+      <div class="vh-group-label">About 3 Hours Ago</div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 17, 12:10 PM</span>
+          <div class="vh-entry-actions">
+            <!-- webhook status: delivered -->
+            <span class="wh-status delivered" id="ws-2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span class="wh-tooltip">Webhook delivered · 200 OK<br><span style="color:#94a3b8;">Mar 17, 12:10 PM</span></span>
+            </span>
+            <button class="bookmark-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 17, 12:09 PM</span>
+          <div class="vh-entry-actions">
+            <!-- webhook status: failed -->
+            <span class="wh-status failed" id="ws-3">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              <span class="wh-code">503</span>
+              <span class="wh-tooltip">Webhook failed · 503 Service Unavailable<br>3 attempts exhausted<br><span style="color:#94a3b8;">Mar 17, 12:09 PM</span></span>
+            </span>
+            <button class="bookmark-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 17, 12:03 PM</span>
+          <div class="vh-entry-actions">
+            <span class="wh-status delivered" id="ws-4">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span class="wh-tooltip">Webhook delivered · 200 OK<br><span style="color:#94a3b8;">Mar 17, 12:03 PM</span></span>
+            </span>
+            <button class="bookmark-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <!-- Group: 5 Days Ago -->
+      <div class="vh-group-label">5 Days Ago</div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 12, 6:49 AM</span>
+          <div class="vh-entry-actions">
+            <span class="wh-status delivered" id="ws-5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span class="wh-tooltip">Webhook delivered · 202 Accepted<br><span style="color:#94a3b8;">Mar 12, 6:49 AM</span></span>
+            </span>
+            <button class="bookmark-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 12, 6:48 AM</span>
+          <div class="vh-entry-actions">
+            <span class="wh-status delivered" id="ws-6">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span class="wh-tooltip">Webhook delivered · 200 OK<br><span style="color:#94a3b8;">Mar 12, 6:48 AM</span></span>
+            </span>
+            <button class="bookmark-btn bookmarked"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 12, 5:58 AM</span>
+          <div class="vh-entry-actions">
+            <span class="wh-status failed" id="ws-7">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              <span class="wh-code">503</span>
+              <span class="wh-tooltip">Webhook failed · 503 Service Unavailable<br><span style="color:#94a3b8;">Mar 12, 5:58 AM</span></span>
+            </span>
+            <button class="bookmark-btn bookmarked"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+      <div class="vh-entry">
+        <div class="vh-entry-top">
+          <span class="vh-timestamp">Mar 12, 5:55 AM</span>
+          <div class="vh-entry-actions">
+            <!-- No webhook status: version predates feature -->
+            <button class="bookmark-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+        <div class="vh-author"><span class="author-dot" style="background:#e879a0;"></span> Pocha Vijay</div>
+      </div>
+
+    </div><!-- /vh-list -->
+  </div><!-- /vh-panel -->
+
+  <!-- RIGHT ICON TOOLBAR -->
+  <div class="right-toolbar">
+    <div class="toolbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+    <div class="toolbar-icon active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+    <div class="toolbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+    <div class="toolbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+    <div class="toolbar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- DEMO STATE SWITCHER -->
+<div class="demo-bar">
+  <span>Webhook state:</span>
+  <button class="demo-btn" id="btnNoWebhook" onclick="setWebhookState('none')">Not Configured</button>
+  <button class="demo-btn active" id="btnWebhook" onclick="setWebhookState('enabled')">Enabled</button>
+</div>
+
+<script>
+  const webhookStatusIds = ['ws-1','ws-2','ws-3','ws-4','ws-5','ws-6','ws-7'];
+
+  function setWebhookState(state) {
+    const notice = document.getElementById('webhookNotice');
+    const btnNone = document.getElementById('btnNoWebhook');
+    const btnEnabled = document.getElementById('btnWebhook');
+
+    if (state === 'none') {
+      // Show notice, hide all status icons
+      notice.style.display = 'flex';
+      webhookStatusIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      btnNone.classList.add('active');
+      btnEnabled.classList.remove('active');
+    } else {
+      // Hide notice, show all status icons
+      notice.style.display = 'none';
+      webhookStatusIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'inline-flex';
+      });
+      btnNone.classList.remove('active');
+      btnEnabled.classList.add('active');
+    }
+  }
+
+  // Default: webhook enabled
+  setWebhookState('enabled');
+</script>
+</body>
+</html>
